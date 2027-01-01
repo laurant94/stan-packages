@@ -1,0 +1,15 @@
+{
+  "status": 409,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "IDEMPOTENCE_CONFLIT",
+      "message": "Clé d’idempotence déjà utilisée avec un autre contenu."
+    }
+  },
+  "expected": {
+    "kind": "idempotency_conflict",
+    "retryAfter": null
+  }
+}

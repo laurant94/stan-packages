@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "data": [
+    {
+      "demande": "9b1c2f7e-3a41-4c55-9d0e-6f2a1b3c4d5e",
+      "reference_commande": "CMD-2026-001542",
+      "debloquee_le": "2027-01-01T15:47:52+00:00",
+      "apport_credite": 30000,
+      "montant_finance": 270000,
+      "commission": 5400,
+      "net_credite": 264600,
+      "total_credite": 294600,
+      "retours": [
+        {
+          "id": "b5edba9c-7bae-48c8-83f4-7ef3f3e72480",
+          "effectue_le": "2027-01-01T15:47:53+00:00",
+          "debit": 100000,
+          "commission_rendue": 0
+        }
+      ]
+    }
+  ],
+  "error": null,
+  "meta": {
+    "page": 1,
+    "par_page": 20,
+    "total": 1,
+    "pages": 1
+  }
+}

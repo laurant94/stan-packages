@@ -1,0 +1,13 @@
+{
+  "secret": "whsec_TEST0000000000000000000000000000000000",
+  "headers": {
+    "Content-Type": "application/json",
+    "User-Agent": "SIG-Webhooks/1.0",
+    "X-Event-Id": "00000000-0000-4000-8000-000000000010",
+    "X-Event-Type": "credit_commerce.echeance.en_retard",
+    "X-Timestamp": "1798818472",
+    "X-Delivery-Attempt": "1",
+    "X-Signature": "sha256=a2f573c77e512c7118ae955ccea00837d8e5f91d95ee257d08560a08f43ada16"
+  },
+  "body": "{\"id\":\"00000000-0000-4000-8000-000000000010\",\"type\":\"credit_commerce.echeance.en_retard\",\"cree_le\":\"2027-03-04T08:00:00+00:00\",\"donnees\":{\"demande\":{\"id\":\"9b1c2f7e-3a41-4c55-9d0e-6f2a1b3c4d5e\",\"reference_commande\":\"CMD-2026-001542\",\"statut\":\"en_remboursement\"},\"echeance\":{\"numero\":2,\"date\":\"2027-03-01\",\"montant\":46590,\"reste_du\":46590,\"jours_de_retard\":3,\"statut\":\"en_retard\"}}}"
+}

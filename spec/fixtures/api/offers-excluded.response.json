@@ -1,0 +1,19 @@
+{
+  "success": true,
+  "data": {
+    "offres": [],
+    "exclues": [
+      {
+        "produit": "ACHAT-EN-LIGNE",
+        "duree": 24,
+        "motif": "duree_non_autorisee"
+      }
+    ],
+    "bac_a_sable": false,
+    "canaux": [
+      "application",
+      "page"
+    ]
+  },
+  "error": null
+}

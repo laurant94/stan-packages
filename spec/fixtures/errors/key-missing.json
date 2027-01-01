@@ -1,0 +1,15 @@
+{
+  "status": 401,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "CLE_MANQUANTE",
+      "message": "Clé d’application manquante."
+    }
+  },
+  "expected": {
+    "kind": "authentication",
+    "retryAfter": null
+  }
+}

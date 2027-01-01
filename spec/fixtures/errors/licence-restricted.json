@@ -1,0 +1,18 @@
+{
+  "status": 403,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "LICENCE_RESTREINTE",
+      "message": "Licence en mode restreint.",
+      "details": {
+        "permission": "COMMERCE_API.DEMANDES"
+      }
+    }
+  },
+  "expected": {
+    "kind": "licence",
+    "retryAfter": null
+  }
+}

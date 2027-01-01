@@ -1,0 +1,19 @@
+{
+  "status": 409,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "REGLE_METIER",
+      "message": "Annulation impossible : la demande est déjà débloquée ou close.",
+      "details": {
+        "motif": "annulation_impossible",
+        "statut": "livraison_autorisee"
+      }
+    }
+  },
+  "expected": {
+    "kind": "business_rule",
+    "retryAfter": null
+  }
+}

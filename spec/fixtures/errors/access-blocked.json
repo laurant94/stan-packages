@@ -1,0 +1,21 @@
+{
+  "status": 403,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "ACCES_BLOQUE",
+      "message": "Trop de requêtes depuis votre adresse IP : accès bloqué temporairement par mesure de sécurité.",
+      "details": {
+        "reessayer_dans": 900
+      }
+    }
+  },
+  "headers": {
+    "Retry-After": "900"
+  },
+  "expected": {
+    "kind": "access_blocked",
+    "retryAfter": 900
+  }
+}

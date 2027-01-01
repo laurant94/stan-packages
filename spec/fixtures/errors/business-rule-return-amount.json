@@ -1,0 +1,19 @@
+{
+  "status": 422,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "REGLE_METIER",
+      "message": "Montant du retour invalide : il ne peut dépasser le montant financé non encore retourné.",
+      "details": {
+        "motif": "montant_retour_invalide",
+        "maximum": 170000
+      }
+    }
+  },
+  "expected": {
+    "kind": "business_rule",
+    "retryAfter": null
+  }
+}

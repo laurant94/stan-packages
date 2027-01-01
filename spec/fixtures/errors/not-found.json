@@ -1,0 +1,15 @@
+{
+  "status": 404,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "RESSOURCE_INTROUVABLE",
+      "message": "Ressource introuvable."
+    }
+  },
+  "expected": {
+    "kind": "not_found",
+    "retryAfter": null
+  }
+}

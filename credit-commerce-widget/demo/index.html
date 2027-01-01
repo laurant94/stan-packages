@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Démo du widget crédit achat en ligne</title>
+  <style>
+    :root { color-scheme: light; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #eef1ef; color: #18201c; }
+    .page { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); gap: 24px; align-items: start; }
+    .product { background: #fff; border-radius: 12px; padding: 20px; border: 1px solid #d3dcd7; }
+    .product h1 { font-size: 1.4rem; margin: 0 0 6px; }
+    .price { font-size: 1.6rem; font-weight: 800; margin: 8px 0 12px; }
+    .shop { font-size: .85rem; color: #4f5b55; margin: 0 0 16px; }
+    .img { aspect-ratio: 4 / 3; border-radius: 10px; background: linear-gradient(135deg, #dfe7e3, #c7d3cc); display: grid; place-items: center; color: #4f5b55; font-weight: 600; }
+    .toolbar { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; font-size: .85rem; }
+    .toolbar select { font: inherit; padding: 4px 6px; }
+    @media (max-width: 860px) { .page { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="product" aria-label="Produit">
+      <p class="shop">boutique.example — démonstration, backend simulé (aucune API réelle)</p>
+      <div class="img" aria-hidden="true">Réfrigérateur 200 L</div>
+      <h1>Réfrigérateur 200 L</h1>
+      <p class="price">300 000 FCFA</p>
+      <div class="toolbar">
+        <label for="lang">Langue</label>
+        <select id="lang">
+          <option value="fr">Français</option><option value="en">English</option><option value="es">Español</option>
+          <option value="de">Deutsch</option><option value="it">Italiano</option>
+        </select>
+      </div>
+    </section>
+    <stan-credit-offer
+      amount="300000"
+      duration="6"
+      offers-url="/api/credit/offers"
+      create-url="/api/credit/requests"
+      status-url="/api/credit/requests/{id}"
+      imf-name="MEC Horizon"
+      currency="FCFA"
+      lang="fr"></stan-credit-offer>
+  </main>
+  <script src="./mock-backend.js"></script>
+  <script src="../dist/stan-credit-offer.iife.js"></script>
+  <script>
+    var widget = document.querySelector('stan-credit-offer');
+    widget.config = { polling: { initialDelayMs: 2500, maxDelayMs: 4000 } };
+    ['offers-loaded', 'offer-selected', 'request-created', 'status', 'completed', 'error', 'other-method'].forEach(function (name) {
+      widget.addEventListener('stan:' + name, function (e) { console.log('stan:' + name, JSON.stringify(e.detail)); });
+    });
+    document.getElementById('lang').addEventListener('change', function (e) { widget.setAttribute('lang', e.target.value); });
+  </script>
+</body>
+</html>

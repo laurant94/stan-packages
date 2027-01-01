@@ -1,0 +1,35 @@
+{
+  "note": "Request statuses (api_externe.md sections 9 and 15.4). shop_state = generic state suggested for a shop order, computed from the status and livraison.autorisee. Platform states are suggestions from section 15.4; null = keep the current state and record a note or a refund entry (the doc says \"note interne\" / \"remboursement en cours\" / \"remboursement partiel\").",
+  "statuses": {
+    "en_attente_client":   { "final": false, "refused": false, "cancellable": true,  "returnable": false, "event": "credit_commerce.demande.creee",               "shop_state": "pending_payment" },
+    "en_attente_adhesion": { "final": false, "refused": false, "cancellable": true,  "returnable": false, "event": null,                                          "shop_state": "pending_payment" },
+    "accord_client":       { "final": false, "refused": false, "cancellable": true,  "returnable": false, "event": "credit_commerce.demande.accord_client",       "shop_state": "pending_payment" },
+    "en_etude":            { "final": false, "refused": false, "cancellable": true,  "returnable": false, "event": "credit_commerce.demande.en_etude",            "shop_state": "pending_payment" },
+    "approuvee":           { "final": false, "refused": false, "cancellable": true,  "returnable": false, "event": "credit_commerce.demande.approuvee",           "shop_state": "pending_payment" },
+    "refusee":             { "final": true,  "refused": true,  "cancellable": false, "returnable": false, "event": "credit_commerce.demande.refusee",             "shop_state": "failed" },
+    "adhesion_refusee":    { "final": true,  "refused": true,  "cancellable": false, "returnable": false, "event": null,                                          "shop_state": "failed" },
+    "debloquee":           { "final": false, "refused": false, "cancellable": false, "returnable": true,  "event": "credit_commerce.demande.debloquee",           "shop_state": "paid_hold_shipment", "shop_state_if_delivery_authorized": "paid_ready_to_ship" },
+    "echec_deblocage":     { "final": false, "refused": false, "cancellable": true,  "returnable": false, "event": "credit_commerce.demande.echec_deblocage",     "shop_state": "on_hold" },
+    "livraison_autorisee": { "final": false, "refused": false, "cancellable": false, "returnable": true,  "event": "credit_commerce.demande.livraison_autorisee", "shop_state": "paid_hold_shipment", "shop_state_if_delivery_authorized": "paid_ready_to_ship" },
+    "en_remboursement":    { "final": false, "refused": false, "cancellable": false, "returnable": true,  "event": null,                                          "shop_state": "paid_hold_shipment", "shop_state_if_delivery_authorized": "paid_ready_to_ship" },
+    "soldee":              { "final": false, "refused": false, "cancellable": false, "returnable": true,  "event": null,                                          "shop_state": "paid_hold_shipment", "shop_state_if_delivery_authorized": "paid_ready_to_ship" },
+    "expiree":             { "final": true,  "refused": false, "cancellable": false, "returnable": false, "event": "credit_commerce.demande.expiree",             "shop_state": "expired" },
+    "annulee":             { "final": true,  "refused": false, "cancellable": false, "returnable": false, "event": "credit_commerce.demande.annulee",             "shop_state": "cancelled" },
+    "retour_demande":      { "final": false, "refused": false, "cancellable": false, "returnable": false, "event": null,                                          "shop_state": "refund_in_progress" },
+    "retour_en_attente":   { "final": false, "refused": false, "cancellable": false, "returnable": false, "event": null,                                          "shop_state": "refund_in_progress" },
+    "retournee":           { "final": true,  "refused": false, "cancellable": false, "returnable": false, "event": null,                                          "shop_state": "refunded" },
+    "retour_partiel":      { "final": false, "refused": false, "cancellable": false, "returnable": true,  "event": null,                                          "shop_state": "partially_refunded" }
+  },
+  "shop_states": {
+    "pending_payment":    { "woocommerce": "pending",    "prestashop": "En attente de paiement",       "shopify": "pending",            "action": "reserve_stock_and_wait" },
+    "on_hold":            { "woocommerce": "on-hold",    "prestashop": "En attente de paiement",       "shopify": "pending",            "action": "do_not_ship_wait_or_cancel" },
+    "paid_hold_shipment": { "woocommerce": "on-hold",    "prestashop": "Paiement accepté",             "shopify": "paid",               "action": "do_not_ship" },
+    "paid_ready_to_ship": { "woocommerce": "processing", "prestashop": "En cours de préparation",      "shopify": "paid",               "action": "ship" },
+    "failed":             { "woocommerce": "failed",     "prestashop": "Erreur de paiement",           "shopify": "failed",             "action": "offer_another_payment_method" },
+    "expired":            { "woocommerce": "cancelled",  "prestashop": "Annulé",                       "shopify": "voided",             "action": "release_stock" },
+    "cancelled":          { "woocommerce": "cancelled",  "prestashop": "Annulé",                       "shopify": "voided",             "action": "none" },
+    "refund_in_progress": { "woocommerce": "on-hold",    "prestashop": null,                           "shopify": null,                 "action": "follow_up_fund_settlement_account" },
+    "partially_refunded": { "woocommerce": null,         "prestashop": "Remboursement partiel",        "shopify": "partially_refunded", "action": "none" },
+    "refunded":           { "woocommerce": "refunded",   "prestashop": "Remboursé",                    "shopify": "refunded",           "action": "none" }
+  }
+}

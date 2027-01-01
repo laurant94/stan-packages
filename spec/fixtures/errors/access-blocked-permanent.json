@@ -1,0 +1,15 @@
+{
+  "status": 403,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "ACCES_BLOQUE",
+      "message": "Votre adresse IP est bloquée par mesure de sécurité."
+    }
+  },
+  "expected": {
+    "kind": "access_blocked",
+    "retryAfter": null
+  }
+}

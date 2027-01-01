@@ -1,0 +1,15 @@
+{
+  "status": 401,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "CLE_INVALIDE",
+      "message": "Clé d’application invalide."
+    }
+  },
+  "expected": {
+    "kind": "authentication",
+    "retryAfter": null
+  }
+}

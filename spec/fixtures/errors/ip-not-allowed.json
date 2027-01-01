@@ -1,0 +1,19 @@
+{
+  "status": 403,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "IP_NON_AUTORISEE",
+      "message": "Adresse IP non autorisée.",
+      "details": {
+        "ip": "203.0.113.10",
+        "niveau": "application"
+      }
+    }
+  },
+  "expected": {
+    "kind": "ip_not_allowed",
+    "retryAfter": null
+  }
+}

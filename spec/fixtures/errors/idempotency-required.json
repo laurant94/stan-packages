@@ -1,0 +1,15 @@
+{
+  "status": 400,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "IDEMPOTENCE_REQUISE",
+      "message": "En-tête Idempotency-Key absent ou invalide."
+    }
+  },
+  "expected": {
+    "kind": "idempotency_required",
+    "retryAfter": null
+  }
+}

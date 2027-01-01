@@ -1,0 +1,19 @@
+{
+  "status": 403,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "PERMISSION_REFUSEE",
+      "message": "Permission refusée.",
+      "details": {
+        "permission": "COMMERCE_API.RETOURS",
+        "manquant_pour": "application"
+      }
+    }
+  },
+  "expected": {
+    "kind": "permission",
+    "retryAfter": null
+  }
+}

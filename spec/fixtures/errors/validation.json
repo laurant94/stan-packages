@@ -1,0 +1,28 @@
+{
+  "status": 422,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "ERREUR_VALIDATION",
+      "message": "Les données envoyées sont invalides.",
+      "details": {
+        "champs": {
+          "reference_commande": [
+            "Le champ reference commande est obligatoire."
+          ],
+          "montant": [
+            "Le champ montant doit être un nombre."
+          ],
+          "duree": [
+            "Le champ duree doit être au moins 1."
+          ]
+        }
+      }
+    }
+  },
+  "expected": {
+    "kind": "validation",
+    "retryAfter": null
+  }
+}

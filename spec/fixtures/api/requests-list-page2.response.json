@@ -1,0 +1,168 @@
+{
+  "success": true,
+  "data": [
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "reference_commande": "CMD-2026-001542",
+      "statut": "livraison_autorisee",
+      "bac_a_sable": false,
+      "montant_commande": 300000,
+      "apport": 30000,
+      "montant_finance": 270000,
+      "duree_mois": 6,
+      "produit": {
+        "code": "ACHAT-EN-LIGNE",
+        "nom": "Crédit achat en ligne"
+      },
+      "articles": [
+        {
+          "libelle": "Réfrigérateur 200 L",
+          "quantite": 1,
+          "prix_unitaire": 300000,
+          "reference": "SKU-REF-200"
+        }
+      ],
+      "offre": {
+        "produit": {
+          "code": "ACHAT-EN-LIGNE",
+          "nom": "Crédit achat en ligne"
+        },
+        "duree_mois": 6,
+        "nombre_echeances": 6,
+        "periodicite": null,
+        "taux_annuel": 12,
+        "teg": 12.84,
+        "plafond_usure": null,
+        "conforme_usure": true,
+        "montant_commande": 300000,
+        "apport": 30000,
+        "taux_apport": 10,
+        "montant_finance": 270000,
+        "frais": 0,
+        "interets": 9540,
+        "cout_total": 9540,
+        "montant_total_du": 279540,
+        "montant_total_achat": 309540,
+        "echeance_moyenne": 46590,
+        "echeancier": [
+          {
+            "numero": 1,
+            "date": "2027-02-01",
+            "capital": 43890,
+            "interets": 2700,
+            "montant": 46590
+          },
+          {
+            "numero": 2,
+            "date": "2027-03-01",
+            "capital": 44325,
+            "interets": 2265,
+            "montant": 46590
+          },
+          {
+            "numero": 3,
+            "date": "2027-04-01",
+            "capital": 44770,
+            "interets": 1820,
+            "montant": 46590
+          },
+          {
+            "numero": 4,
+            "date": "2027-05-01",
+            "capital": 45220,
+            "interets": 1370,
+            "montant": 46590
+          },
+          {
+            "numero": 5,
+            "date": "2027-06-01",
+            "capital": 45670,
+            "interets": 920,
+            "montant": 46590
+          },
+          {
+            "numero": 6,
+            "date": "2027-07-01",
+            "capital": 46125,
+            "interets": 465,
+            "montant": 46590
+          }
+        ],
+        "livraison": "immediate"
+      },
+      "canaux": [
+        "application",
+        "page"
+      ],
+      "cree_le": "2027-01-01T15:47:49+00:00",
+      "expire_le": "2027-01-01T16:17:49+00:00",
+      "consentement": {
+        "canal": "application",
+        "le": "2027-01-01T15:47:51+00:00"
+      },
+      "decision": {
+        "mode": "automatique",
+        "le": "2027-01-01T15:47:52+00:00",
+        "motif": null
+      },
+      "deblocage": {
+        "le": "2027-01-01T15:47:52+00:00",
+        "montant_credite": 264600,
+        "commission": 5400
+      },
+      "echec": null,
+      "livraison": {
+        "regle": "immediate",
+        "autorisee": true,
+        "autorisee_le": "2027-01-01T15:47:52+00:00"
+      },
+      "credit": {
+        "numero": "CR-2027-000001",
+        "echeancier": [
+          {
+            "numero": 1,
+            "date": "2027-02-01",
+            "montant": 46590
+          },
+          {
+            "numero": 2,
+            "date": "2027-03-01",
+            "montant": 46590
+          },
+          {
+            "numero": 3,
+            "date": "2027-04-01",
+            "montant": 46590
+          },
+          {
+            "numero": 4,
+            "date": "2027-05-01",
+            "montant": 46590
+          },
+          {
+            "numero": 5,
+            "date": "2027-06-01",
+            "montant": 46590
+          },
+          {
+            "numero": 6,
+            "date": "2027-07-01",
+            "montant": 46590
+          }
+        ]
+      },
+      "annulation": null,
+      "adhesion": null,
+      "montant_retourne": 0,
+      "retours": [],
+      "liens": null
+    }
+  ],
+  "error": null,
+  "meta": {
+    "page": 2,
+    "par_page": 2,
+    "total": 3,
+    "pages": 2
+  }
+}

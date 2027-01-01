@@ -1,0 +1,25 @@
+{
+  "status": 429,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "TROP_DE_REQUETES",
+      "message": "Limite de 60 requêtes par minute atteinte : réessayez dans 12 secondes.",
+      "details": {
+        "limite_par_minute": 60,
+        "reessayer_dans_secondes": 12,
+        "niveau": "application"
+      }
+    }
+  },
+  "headers": {
+    "Retry-After": "12",
+    "X-RateLimit-Limit": "60",
+    "X-RateLimit-Remaining": "0"
+  },
+  "expected": {
+    "kind": "rate_limit",
+    "retryAfter": 12
+  }
+}

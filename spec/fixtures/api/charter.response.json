@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "data": {
+    "institution": "IMF01",
+    "nom_commercial": "MEC Horizon",
+    "sigle": null,
+    "slogan": null,
+    "couleur_principale": "#9C4231",
+    "couleur_secondaire": "#B45309",
+    "logo_url": null,
+    "logo_sombre_url": null,
+    "maj": null
+  },
+  "error": null
+}

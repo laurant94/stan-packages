@@ -1,0 +1,15 @@
+{
+  "status": 500,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "ERREUR_INTERNE",
+      "message": "Erreur interne."
+    }
+  },
+  "expected": {
+    "kind": "server",
+    "retryAfter": null
+  }
+}

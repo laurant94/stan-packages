@@ -1,0 +1,15 @@
+{
+  "status": 403,
+  "body": {
+    "success": false,
+    "data": null,
+    "error": {
+      "code": "MARCHAND_INACTIF",
+      "message": "Aucune fiche marchand active."
+    }
+  },
+  "expected": {
+    "kind": "merchant_inactive",
+    "retryAfter": null
+  }
+}

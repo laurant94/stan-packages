@@ -1,0 +1,58 @@
+{
+  "success": true,
+  "data": {
+    "periode": {
+      "du": "2026-12-03",
+      "au": "2027-01-01"
+    },
+    "demandes": {
+      "total": 1,
+      "par_statut": {
+        "en_attente_client": 0,
+        "en_attente_adhesion": 0,
+        "accord_client": 0,
+        "en_etude": 0,
+        "approuvee": 0,
+        "refusee": 0,
+        "adhesion_refusee": 0,
+        "debloquee": 0,
+        "echec_deblocage": 0,
+        "livraison_autorisee": 0,
+        "en_remboursement": 0,
+        "soldee": 0,
+        "expiree": 0,
+        "annulee": 0,
+        "retour_demande": 0,
+        "retour_en_attente": 0,
+        "retournee": 0,
+        "retour_partiel": 1
+      },
+      "bac_a_sable": 0
+    },
+    "taux": {
+      "acceptation": 100,
+      "refus": 0,
+      "retard": {
+        "credits_en_cours": null,
+        "credits_en_retard": null,
+        "taux": null
+      }
+    },
+    "montants": {
+      "commandes": 300000,
+      "finance_debloque": 270000,
+      "apports": 30000,
+      "commissions": 5400,
+      "net_credite": 264600,
+      "credits_debloques": 1
+    },
+    "retours": {
+      "nombre": 1,
+      "montant": 100000,
+      "debit_marchand": 100000,
+      "commissions_rendues": 0,
+      "en_cours": 0
+    }
+  },
+  "error": null
+}

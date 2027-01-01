@@ -1,0 +1,13 @@
+{
+  "secret": "whsec_TEST0000000000000000000000000000000000",
+  "headers": {
+    "Content-Type": "application/json",
+    "User-Agent": "SIG-Webhooks/1.0",
+    "X-Event-Id": "00000000-0000-4000-8000-000000000008",
+    "X-Event-Type": "credit_commerce.credit.solde",
+    "X-Timestamp": "1798818472",
+    "X-Delivery-Attempt": "1",
+    "X-Signature": "sha256=39694df7a82caadf65f62b44a58d03776b2b3850856a23ea756f595a59890cb6"
+  },
+  "body": "{\"id\":\"00000000-0000-4000-8000-000000000008\",\"type\":\"credit_commerce.credit.solde\",\"cree_le\":\"2027-07-01T09:00:00+00:00\",\"donnees\":{\"demande\":{\"id\":\"9b1c2f7e-3a41-4c55-9d0e-6f2a1b3c4d5e\",\"reference_commande\":\"CMD-2026-001542\",\"statut\":\"soldee\"},\"credit\":{\"solde_le\":\"2027-07-01T09:00:00+00:00\"}}}"
+}

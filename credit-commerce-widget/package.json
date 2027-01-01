@@ -1,0 +1,66 @@
+{
+  "name": "@stan-financial/credit-commerce-widget",
+  "version": "0.1.0",
+  "description": "Browser widget (Web Component <stan-credit-offer>) for the Stan online purchase credit: offers, schedule, TEG, consent by secure page or QR code, status polling. Talks only to the merchant backend: no API key in the browser.",
+  "keywords": ["stan", "imf", "microfinance", "bnpl", "buy-now-pay-later", "credit", "checkout", "web-component", "custom-element", "widget", "qr-code"],
+  "license": "MIT",
+  "author": "Stan Financial",
+  "homepage": "https://github.com/laurant94/stan-packages/tree/main/credit-commerce-widget#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/laurant94/stan-packages.git",
+    "directory": "credit-commerce-widget"
+  },
+  "bugs": {
+    "url": "https://github.com/laurant94/stan-packages/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "./dist/stan-credit-offer.iife.js",
+    "./dist/auto.js"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/types/index.d.ts",
+  "unpkg": "./dist/stan-credit-offer.iife.js",
+  "jsdelivr": "./dist/stan-credit-offer.iife.js",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./auto": {
+      "types": "./dist/types/auto.d.ts",
+      "default": "./dist/auto.js"
+    },
+    "./iife": "./dist/stan-credit-offer.iife.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "browserslist": [
+    "defaults and supports es6-module"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "node scripts/build.mjs",
+    "test": "vitest run",
+    "screenshot": "node scripts/screenshot.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "^0.23.0",
+    "happy-dom": "^15.0.0",
+    "jsqr": "^1.4.0",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

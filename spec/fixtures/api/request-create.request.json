@@ -1,0 +1,25 @@
+{
+  "reference_commande": "CMD-2026-001542",
+  "montant": 300000,
+  "produit": "ACHAT-EN-LIGNE",
+  "duree": 6,
+  "articles": [
+    {
+      "libelle": "Réfrigérateur 200 L",
+      "quantite": 1,
+      "prix_unitaire": 300000,
+      "reference": "SKU-REF-200"
+    }
+  ],
+  "url_retour": "https://boutique.example/commande/1542/retour",
+  "canaux": [
+    "application",
+    "page"
+  ],
+  "client": {
+    "nom": "KOFFI",
+    "prenom": "Ama",
+    "telephone": "+22900000000",
+    "email": "ama.koffi@example.com"
+  }
+}
