@@ -1,0 +1,51 @@
+# Publishes the npm packages with provenance when a tag is pushed:
+#   js-vX.Y.Z     -> @stan-financial/credit-commerce        (credit-commerce-js/)
+#   widget-vX.Y.Z -> @stan-financial/credit-commerce-widget (credit-commerce-widget/)
+# The tag version must match the "version" of the package.json.
+#
+# Required secret: NPM_TOKEN, an npm automation (or granular) token allowed to publish in the @stan-financial scope.
+name: Release npm
+
+on:
+  push:
+    tags:
+      - 'js-v*'
+      - 'widget-v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Resolve package from tag
+        id: pkg
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF#refs/tags/}"
+          case "${tag}" in
+            js-v*) dir="credit-commerce-js"; version="${tag#js-v}" ;;
+            widget-v*) dir="credit-commerce-widget"; version="${tag#widget-v}" ;;
+            *) echo "::error::Unexpected tag ${tag}"; exit 1 ;;
+          esac
+          actual="$(node -p "require('./${dir}/package.json').version")"
+          if [ "${actual}" != "${version}" ]; then
+            echo "::error::Tag ${tag} does not match ${dir}/package.json version ${actual}."
+            exit 1
+          fi
+          echo "dir=${dir}" >> "$GITHUB_OUTPUT"
+      - name: Install, test, publish
+        working-directory: ${{ steps.pkg.outputs.dir }}
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          npm install --no-audit --no-fund
+          npm publish --access public --provenance

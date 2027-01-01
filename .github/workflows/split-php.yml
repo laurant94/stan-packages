@@ -1,0 +1,66 @@
+# Read-only mirror for Packagist: after the PHP tests pass, the credit-commerce-php/ folder is split and pushed to
+# laurant94/stan-credit-commerce-php (branch main). A tag php-vX.Y.Z in this repo pushes the tag vX.Y.Z to the mirror.
+#
+# Required secret: SPLIT_TOKEN, a fine-grained GitHub token with "Contents: read and write" on the mirror repository only.
+name: Split PHP package
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'credit-commerce-php/**'
+      - 'spec/**'
+      - '.github/workflows/split-php.yml'
+    tags:
+      - 'php-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: split-php
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: credit-commerce-php
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          extensions: sodium, mbstring, openssl, curl
+          coverage: none
+      - run: composer install --no-interaction --no-progress --prefer-dist
+      - run: vendor/bin/phpunit
+
+  split:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Split credit-commerce-php/ and push to the mirror
+        env:
+          SPLIT_TOKEN: ${{ secrets.SPLIT_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SPLIT_TOKEN}" ]; then
+            echo "::error::Secret SPLIT_TOKEN missing (token with write access to laurant94/stan-credit-commerce-php)."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git subtree split --prefix=credit-commerce-php -b php-split
+          mirror="https://x-access-token:${SPLIT_TOKEN}@github.com/laurant94/stan-credit-commerce-php.git"
+          git push "${mirror}" php-split:main
+          if [[ "${GITHUB_REF}" == refs/tags/php-v* ]]; then
+            version="${GITHUB_REF#refs/tags/php-}"
+            git tag -f "${version}" php-split
+            git push "${mirror}" "refs/tags/${version}"
+          fi
