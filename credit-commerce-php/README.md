@@ -6,6 +6,10 @@ l'**annuaire signé** des IMF.
 
 > [English version](README.en.md) · Référence de l'API : `docs/api_externe.md` du SIG (version de l'API `v1`, SIG 2.8.0).
 
+> Le dépôt `laurant94/stan-credit-commerce-php` est un **miroir en lecture seule**, alimenté automatiquement : les
+> questions, signalements et propositions de modification se font sur
+> [laurant94/stan-packages](https://github.com/laurant94/stan-packages).
+
 - PHP **>= 8.1**, sans dépendance à un framework (PSR-18 / PSR-17 via `php-http/discovery`, Guzzle utilisé
   automatiquement s'il est installé) ; intégration **Laravel facultative** (fournisseur de service et façade).
 - Ed25519 par `ext-sodium`, sinon `paragonie/sodium_compat` (PHP pur).
