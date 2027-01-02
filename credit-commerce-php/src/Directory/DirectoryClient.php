@@ -34,7 +34,9 @@ final class DirectoryClient
     /**
      * @param array<string, string> $trustedKeys pinned keys, kid => base64url (default: production key 2026-01)
      * @param bool $allowRemoteKeys when the kid is not pinned, download GET /keys and accept a production key of that
-     *                              kid that is not revoked (weaker than pinning: it trusts TLS only)
+     *                              kid that is not revoked (weaker than pinning: it trusts TLS only); when /keys marks
+     *                              the kid of the envelope revoked (revoked_at set, or status "revoked"), the
+     *                              directory is refused with DirectoryException::KID_REVOKED
      * @param (\Closure(): \DateTimeImmutable)|null $clock
      */
     public function __construct(
@@ -89,7 +91,10 @@ final class DirectoryClient
         $extra = null;
         $kid = $this->verifier->kidOf($armored);
         if ($this->allowRemoteKeys && ! $this->isPinned($kid)) {
-            $extra = $this->remoteKeys();
+            [$extra, $revoked] = $this->remoteKeys();
+            if (isset($revoked[$kid])) {
+                throw new DirectoryException(DirectoryException::KID_REVOKED, sprintf('Signing key "%s" is revoked (GET /keys): the directory is refused.', $kid));
+            }
         }
 
         return $this->verifier->verify($armored, ($this->clock)(), $extra);
@@ -111,23 +116,32 @@ final class DirectoryClient
         return $armored;
     }
 
-    /** @return array<string, string> production keys of /keys that are not revoked and not configuration keys */
+    /**
+     * Production keys of /keys that are not revoked and not configuration keys, and the kids marked revoked.
+     *
+     * @return array{0: array<string, string>, 1: array<string, true>}
+     */
     private function remoteKeys(): array
     {
         $keys = [];
+        $revoked = [];
         $data = $this->getJson($this->keysUrl)['data'] ?? [];
         foreach (is_array($data) ? $data : [] as $key) {
-            if (! is_array($key) || ! is_string($key['kid'] ?? null) || ! is_string($key['public_key'] ?? null)) {
+            if (! is_array($key) || ! is_string($key['kid'] ?? null)) {
                 continue;
             }
-            if (($key['alg'] ?? 'Ed25519') !== 'Ed25519' || ($key['environment'] ?? null) !== 'production'
-                || ($key['status'] ?? null) === 'revoked' || ($key['revoked_at'] ?? null) !== null || TrustedKeys::isConfigKid($key['kid'])) {
+            if (($key['status'] ?? null) === 'revoked' || ($key['revoked_at'] ?? null) !== null) {
+                $revoked[$key['kid']] = true;
+                continue;
+            }
+            if (! is_string($key['public_key'] ?? null) || ($key['alg'] ?? 'Ed25519') !== 'Ed25519'
+                || ($key['environment'] ?? null) !== 'production' || TrustedKeys::isConfigKid($key['kid'])) {
                 continue;
             }
             $keys[$key['kid']] = $key['public_key'];
         }
 
-        return $keys;
+        return [$keys, $revoked];
     }
 
     /** @return array<array-key, mixed> */

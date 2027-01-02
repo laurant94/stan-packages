@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Stan\CreditCommerce\Webhook;
 
 use Psr\Http\Message\ServerRequestInterface;
+use Stan\CreditCommerce\Errors\ConfigurationException;
 
 /**
  * Webhook verification (api_externe.md section 11.5):
@@ -12,6 +13,9 @@ use Psr\Http\Message\ServerRequestInterface;
  * constant-time comparison, timestamp tolerance of 5 minutes by default.
  *
  * Always pass the RAW body (php://input, $request->getContent() in Laravel), never a re-encoded JSON.
+ *
+ * Secret rotation: every $secret parameter also accepts a list of secrets (current first, then the previous one).
+ * The signature is accepted when it matches any of them; each candidate is compared in constant time.
  */
 final class Webhook
 {
@@ -24,9 +28,11 @@ final class Webhook
      * Verifies the signature and returns the parsed event.
      *
      * @param array<array-key, string|array<array-key, string>> $headers any case; $_SERVER-style names (HTTP_X_SIGNATURE) are accepted
+     * @param string|list<string> $secret the whsec_... secret, or a list during a rotation (current first, then previous)
      * @throws WebhookVerificationException answer 401
+     * @throws ConfigurationException empty list of secrets
      */
-    public static function verify(string $rawBody, array $headers, string $secret, int $tolerance = self::DEFAULT_TOLERANCE, ?int $now = null): WebhookEvent
+    public static function verify(string $rawBody, array $headers, string|array $secret, int $tolerance = self::DEFAULT_TOLERANCE, ?int $now = null): WebhookEvent
     {
         $h = self::normalizeHeaders($headers);
         $signature = trim($h['x-signature'] ?? '');
@@ -56,9 +62,10 @@ final class Webhook
     /**
      * Verifies a PSR-7 server request (rewinds the body stream).
      *
+     * @param string|list<string> $secret
      * @throws WebhookVerificationException
      */
-    public static function verifyRequest(ServerRequestInterface $request, string $secret, int $tolerance = self::DEFAULT_TOLERANCE, ?int $now = null): WebhookEvent
+    public static function verifyRequest(ServerRequestInterface $request, string|array $secret, int $tolerance = self::DEFAULT_TOLERANCE, ?int $now = null): WebhookEvent
     {
         $stream = $request->getBody();
         if ($stream->isSeekable()) {
@@ -72,9 +79,10 @@ final class Webhook
     /**
      * Low-level check of the signature only.
      *
+     * @param string|list<string> $secret
      * @throws WebhookVerificationException
      */
-    public static function verifySignature(string $rawBody, string $timestamp, string $signature, string $secret, int $tolerance = self::DEFAULT_TOLERANCE, ?int $now = null): void
+    public static function verifySignature(string $rawBody, string $timestamp, string $signature, string|array $secret, int $tolerance = self::DEFAULT_TOLERANCE, ?int $now = null): void
     {
         if (preg_match('/^\d{1,12}$/', $timestamp) !== 1) {
             throw new WebhookVerificationException(WebhookVerificationException::INVALID_TIMESTAMP, 'X-Timestamp is not a Unix timestamp.');
@@ -82,7 +90,14 @@ final class Webhook
         if (abs(($now ?? time()) - (int) $timestamp) > $tolerance) {
             throw new WebhookVerificationException(WebhookVerificationException::TIMESTAMP_OUT_OF_TOLERANCE, 'X-Timestamp is outside the tolerance: check the clock (NTP).');
         }
-        if (! hash_equals(self::sign($secret, (int) $timestamp, $rawBody), trim($signature))) {
+        $given = trim($signature);
+        $matched = false;
+        foreach (self::secrets($secret) as $candidate) {
+            if (hash_equals(self::sign($candidate, (int) $timestamp, $rawBody), $given)) {
+                $matched = true;
+            }
+        }
+        if (! $matched) {
             throw new WebhookVerificationException(WebhookVerificationException::SIGNATURE_MISMATCH, 'Invalid webhook signature.');
         }
     }
@@ -95,10 +110,32 @@ final class Webhook
 
     /**
      * Replay protection: true the first time an event id is seen, false for a duplicate or a replay.
+     * Only as safe as the store's claim(): prefer an atomic store (PdoReplayStore, Laravel CacheReplayStore).
      */
     public static function claimOnce(WebhookEvent $event, ReplayStore $store, int $ttlSeconds = self::DEFAULT_REPLAY_TTL): bool
     {
         return $store->claim($event->id, $ttlSeconds);
+    }
+
+    /**
+     * Normalized list of candidate secrets: a string is used as is (0.1.0 behaviour); in a list, empty entries are
+     * ignored and an empty list is a configuration error (never a silent accept).
+     *
+     * @param string|array<array-key, mixed> $secret
+     * @return list<string>
+     * @throws ConfigurationException
+     */
+    private static function secrets(string|array $secret): array
+    {
+        if (is_string($secret)) {
+            return [$secret];
+        }
+        $list = array_values(array_filter($secret, static fn ($s): bool => is_string($s) && $s !== ''));
+        if ($list === []) {
+            throw new ConfigurationException('No webhook secret configured.');
+        }
+
+        return $list;
     }
 
     /**

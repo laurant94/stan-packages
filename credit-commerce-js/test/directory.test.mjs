@@ -110,7 +110,29 @@ test('remote keys when allowed; revoked refused', async () => {
   const revoked = structuredClone(v.keys_response);
   revoked.data[0].status = 'revoked';
   fetch = mockFetch().json(200, v.response).json(200, revoked);
+  assert.equal(await areason(new DirectoryClient({ trustedKeys: {}, allowRemoteKeys: true, fetch, now: () => now }).fetch()), 'KID_REVOQUE');
+});
+
+test('remote key with revoked_at set: KID_REVOQUE for the matching kid only', async () => {
+  const revoked = structuredClone(v.keys_response);
+  revoked.data[0].revoked_at = '2027-01-01T00:00:00Z'; // status still "active": revoked_at is enough
+  let fetch = mockFetch().json(200, v.response).json(200, revoked);
+  const error = await new DirectoryClient({ trustedKeys: {}, allowRemoteKeys: true, fetch, now: () => now }).fetch().catch((e) => e);
+  assert.ok(error instanceof DirectoryError);
+  assert.equal(error.reason, 'KID_REVOQUE');
+  assert.equal(error.kind, 'directory');
+
+  // another kid is revoked: the envelope kid is simply unknown
+  const other = structuredClone(v.keys_response);
+  other.data[0].kid = 'old-2025';
+  other.data[0].revoked_at = '2026-01-01T00:00:00Z';
+  fetch = mockFetch().json(200, v.response).json(200, other);
   assert.equal(await areason(new DirectoryClient({ trustedKeys: {}, allowRemoteKeys: true, fetch, now: () => now }).fetch()), 'KID_INCONNU');
+
+  // pinned keys win: /keys is not even downloaded
+  fetch = mockFetch().json(200, v.response);
+  assert.equal((await new DirectoryClient({ trustedKeys: keys, allowRemoteKeys: true, fetch, now: () => now }).fetch()).kid, v.kid);
+  assert.equal(fetch.calls.length, 1);
 });
 
 test('HTTP errors are reported', async () => {

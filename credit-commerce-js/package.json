@@ -1,6 +1,6 @@
 {
   "name": "@stan-financial/credit-commerce",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Server-side Node.js SDK for the online purchase credit API (CreditCommerce module) of the Stan SIG: offers, credit requests, returns, dashboard, settlements, webhook verification and the signed IMF directory.",
   "keywords": ["stan", "sig", "imf", "microfinance", "bnpl", "buy-now-pay-later", "credit", "e-commerce", "webhook", "uemoa", "sdk", "nodejs"],
   "license": "MIT",

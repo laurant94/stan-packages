@@ -16,7 +16,14 @@ export type { Outcome, WidgetState, WireOffer, WireOffers, WireRequest } from '.
 export { startPolling } from './poller.js';
 export type { Poller, PollerOptions } from './poller.js';
 export { BackendError } from './api.js';
+/** Stylesheet of the shadow root (e.g. to compute a CSP 'sha256-…' hash for the fallback <style>). */
+export { STYLES } from './styles.js';
 
+/**
+ * Options of mountCreditOffer(): the attributes (amount, offersUrl → offers-url, createUrl, statusUrl, lang, currency,
+ * product, duration, imfName → imf-name, pageTarget → page-target, theme) plus every WidgetConfig field (headers,
+ * credentials, createBody, messages, fetch, polling, nonce), applied to the element's config property.
+ */
 export interface MountOptions extends WidgetConfig {
   amount: number;
   offersUrl: string;

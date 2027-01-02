@@ -18,13 +18,46 @@ export interface WidgetConfig {
   /** Text overrides. */
   messages?: Partial<Messages>;
   fetch?: typeof fetch;
-  /** Polling tuning (ms). */
+  /**
+   * Polling tuning (ms): initialDelayMs (default 5000), maxDelayMs (default 10000), maxDurationMs (default 20 min).
+   * The error backoff is derived from initialDelayMs: initialDelayMs × 2, × 4, × 8… capped at 30 s.
+   */
   polling?: { initialDelayMs?: number; maxDelayMs?: number; maxDurationMs?: number };
+  /**
+   * CSP nonce for the fallback <style> element, used only by browsers without constructable stylesheets
+   * (adoptedStyleSheets). Same as the `nonce` attribute of the element; this option wins.
+   */
+  nonce?: string;
 }
 
 const ATTRS = ['amount', 'offers-url', 'create-url', 'status-url', 'lang', 'currency', 'product', 'duration', 'imf-name', 'page-target', 'theme'] as const;
 
+/** Properties that may be set on the element before its definition is loaded (custom element "upgrade"). */
+const UPGRADABLE_PROPERTIES = ['config', 'amount'] as const;
+
 const BaseElement: typeof HTMLElement = typeof HTMLElement === 'undefined' ? (class {} as unknown as typeof HTMLElement) : HTMLElement;
+
+let sharedSheet: CSSStyleSheet | null = null;
+
+/**
+ * One constructable stylesheet shared by every instance (strict CSP friendly: no inline <style>, no
+ * 'unsafe-inline'). Null when the browser lacks adoptedStyleSheets / replaceSync (e.g. Safari < 16.4): the element
+ * then falls back to a <style> element carrying the optional nonce.
+ */
+function constructedSheet(): CSSStyleSheet | null {
+  try {
+    if (typeof ShadowRoot === 'undefined' || typeof CSSStyleSheet === 'undefined') return null;
+    if (!('adoptedStyleSheets' in ShadowRoot.prototype) || typeof CSSStyleSheet.prototype.replaceSync !== 'function') return null;
+    if (!sharedSheet) {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(STYLES);
+      sharedSheet = sheet;
+    }
+    return sharedSheet;
+  } catch {
+    return null;
+  }
+}
 
 export class StanCreditOffer extends BaseElement {
   static get observedAttributes(): readonly string[] { return ATTRS; }
@@ -38,16 +71,27 @@ export class StanCreditOffer extends BaseElement {
   #loadController: AbortController | null = null;
   #renderedView: string | null = null;
   #connected = false;
+  /** Fallback <style> (no constructable stylesheets), kept across renders. */
+  #styleEl: HTMLStyleElement | null = null;
 
   constructor() {
     super();
     this.#root = this.attachShadow({ mode: 'open' });
+    const sheet = constructedSheet();
+    if (sheet) this.#root.adoptedStyleSheets = [sheet];
   }
 
-  /** Programmatic configuration (headers, createBody, messages, fetch, polling). */
+  /** Programmatic configuration (headers, createBody, messages, fetch, polling, nonce). */
   get config(): WidgetConfig { return this.#config; }
-  set config(value: WidgetConfig) { this.#config = { ...value }; this.#renderedView = null; this.#render(); }
+  set config(value: WidgetConfig) {
+    const previousNonce = this.#config.nonce;
+    this.#config = { ...(value ?? {}) };
+    if (this.#config.nonce !== previousNonce && this.#styleEl) { this.#styleEl.remove(); this.#styleEl = null; }
+    this.#renderedView = null;
+    this.#render();
+  }
 
+  /** Order amount (mirrors the `amount` attribute; setting it reloads the offers like the attribute). */
   get amount(): number { return Number(this.getAttribute('amount') ?? NaN); }
   set amount(v: number) { this.setAttribute('amount', String(v)); }
 
@@ -55,9 +99,20 @@ export class StanCreditOffer extends BaseElement {
   get state(): WidgetState { return this.#state; }
 
   connectedCallback(): void {
+    // A property set before the element was defined (script loaded with defer / async, framework rendering
+    // first) is an own property that hides the class setter: re-apply it through the setter.
+    for (const prop of UPGRADABLE_PROPERTIES) this.#upgradeProperty(prop);
     this.#connected = true;
     this.#render();
     this.#scheduleLoad(0);
+  }
+
+  #upgradeProperty(prop: (typeof UPGRADABLE_PROPERTIES)[number]): void {
+    if (!Object.prototype.hasOwnProperty.call(this, prop)) return;
+    const self = this as unknown as Record<string, unknown>;
+    const value = self[prop];
+    delete self[prop];
+    self[prop] = value;
   }
 
   disconnectedCallback(): void {
@@ -215,12 +270,29 @@ export class StanCreditOffer extends BaseElement {
     const key = `${s.view}|${s.view === 'final' ? `${s.outcome}|${s.timedOut}` : ''}`;
     if (key !== this.#renderedView) {
       this.#renderedView = key;
-      this.#root.innerHTML = `<style>${STYLES}</style><section class="card" part="card" aria-labelledby="stan-title">${this.#header()}<div class="body" aria-busy="${s.view === 'loading' || s.view === 'creating'}">${this.#body()}</div><p class="sr" role="status" aria-live="polite" id="live"></p></section>`;
+      this.#root.innerHTML = `<section class="card" part="card" aria-labelledby="stan-title">${this.#header()}<div class="body" aria-busy="${s.view === 'loading' || s.view === 'creating'}">${this.#body()}</div><p class="sr" role="status" aria-live="polite" id="live"></p></section>`;
+      this.#applyFallbackStyle();
       this.#bind();
       const heading = this.#root.querySelector<HTMLElement>('h3[tabindex]');
       if (heading && (s.view === 'consent' || s.view === 'final')) heading.focus();
     }
     this.#update();
+  }
+
+  /** Without adoptedStyleSheets: one <style> element (created with the DOM API, optional CSP nonce) kept first. */
+  #applyFallbackStyle(): void {
+    if (this.#root.adoptedStyleSheets?.length) return;
+    if (!this.#styleEl) {
+      const style = document.createElement('style');
+      const nonce = this.#config.nonce || (this as { nonce?: string }).nonce || this.getAttribute('nonce');
+      if (nonce) {
+        style.setAttribute('nonce', nonce);
+        (style as { nonce?: string }).nonce = nonce;
+      }
+      style.textContent = STYLES;
+      this.#styleEl = style;
+    }
+    this.#root.prepend(this.#styleEl);
   }
 
   #header(): string {

@@ -28,7 +28,7 @@ test('getOffers sends the documented request and maps the offer', async () => {
   assert.equal(call.headers['accept'], 'application/json');
   assert.equal(call.headers['accept-language'], 'fr');
   assert.equal(call.headers['user-agent'], USER_AGENT);
-  assert.match(USER_AGENT, /^stan-credit-commerce-js\/0\.1\.0$/);
+  assert.match(USER_AGENT, /^stan-credit-commerce-js\/0\.1\.1$/);
   assert.equal(call.headers['idempotency-key'], undefined);
   assert.equal(call.headers['x-device-id'], undefined);
   assert.equal(call.init.redirect, 'manual');
@@ -321,11 +321,39 @@ test('configuration validation', () => {
   assert.equal(c.toJSON().apiKey, '…WXYZ');
 });
 
-test('refuses to run in a browser with an API key', () => {
+/** Simulates a real browser: window and document exist, and there is no Node `process`. */
+function asBrowser(fn) {
+  const processDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'process');
+  globalThis.window = {};
+  globalThis.document = {};
+  Object.defineProperty(globalThis, 'process', { value: undefined, configurable: true, writable: true });
+  try {
+    fn();
+  } finally {
+    Object.defineProperty(globalThis, 'process', processDescriptor);
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+}
+
+test('refuses to run in a real browser with an API key', () => {
+  let error;
+  asBrowser(() => { try { new CreditCommerceClient({ baseUrl: BASE, apiKey: 'k', fetch }); } catch (e) { error = e; } });
+  assert.ok(error instanceof ConfigurationError && /browser/.test(error.message), String(error));
+});
+
+test('allowBrowser: true disables the browser check (dangerous, documented)', () => {
+  let client;
+  asBrowser(() => { client = new CreditCommerceClient({ baseUrl: BASE, apiKey: 'k', fetch, allowBrowser: true }); });
+  assert.equal(client.baseUrl, BASE);
+});
+
+test('a DOM shim on Node (jsdom, happy-dom) is not a browser', () => {
   globalThis.window = {};
   globalThis.document = {};
   try {
-    assert.throws(() => new CreditCommerceClient({ baseUrl: BASE, apiKey: 'k', fetch }), (e) => e instanceof ConfigurationError && /browser/.test(e.message));
+    assert.equal(typeof process.versions.node, 'string');
+    assert.equal(new CreditCommerceClient({ baseUrl: BASE, apiKey: 'k', fetch }).baseUrl, BASE);
   } finally {
     delete globalThis.window;
     delete globalThis.document;

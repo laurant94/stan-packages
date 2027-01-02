@@ -200,7 +200,8 @@ export interface DirectoryClientOptions {
   trustedKeys?: Record<string, string>;
   /**
    * When the kid is not pinned, download GET /keys and accept a production, non-revoked key of that kid.
-   * Weaker than pinning (it trusts TLS only). Default false.
+   * Weaker than pinning (it trusts TLS only). Default false. When /keys marks the kid of the envelope revoked
+   * (revoked_at set, or status "revoked"), the directory is refused with reason KID_REVOQUE.
    */
   allowRemoteKeys?: boolean;
   keysUrl?: string;
@@ -255,20 +256,30 @@ export class DirectoryClient {
   async #verify(armored: string): Promise<Directory> {
     const kid = directoryKid(armored);
     let keys: Record<string, string> = this.#keys;
-    if (this.#o.allowRemoteKeys && !(kid in this.#keys)) keys = { ...(await this.#remoteKeys()), ...this.#keys };
+    if (this.#o.allowRemoteKeys && !(kid in this.#keys)) {
+      const remote = await this.#remoteKeys();
+      if (remote.revoked.has(kid)) {
+        throw new DirectoryError('KID_REVOQUE', `Signing key "${kid}" is revoked (GET /keys): the directory is refused.`);
+      }
+      keys = { ...remote.keys, ...this.#keys };
+    }
     return verifyDirectory(armored, keys, this.#now());
   }
 
-  async #remoteKeys(): Promise<Record<string, string>> {
+  /** Usable production keys of GET /keys, and the kids marked revoked (revoked_at set, or status "revoked"). */
+  async #remoteKeys(): Promise<{ keys: Record<string, string>; revoked: Set<string> }> {
     const body = await this.#getJson(this.#o.keysUrl);
-    const out: Record<string, string> = {};
+    const keys: Record<string, string> = {};
+    const revoked = new Set<string>();
     const data = body['data'];
     for (const k of Array.isArray(data) ? data : []) {
-      if (!json.isObj(k) || typeof k['kid'] !== 'string' || typeof k['public_key'] !== 'string') continue;
-      if ((k['alg'] ?? 'Ed25519') !== 'Ed25519' || k['environment'] !== 'production' || k['status'] === 'revoked' || (k['revoked_at'] ?? null) !== null || isConfigKid(k['kid'])) continue;
-      out[k['kid']] = k['public_key'];
+      if (!json.isObj(k) || typeof k['kid'] !== 'string') continue;
+      if (k['status'] === 'revoked' || (k['revoked_at'] ?? null) !== null) { revoked.add(k['kid']); continue; }
+      if (typeof k['public_key'] !== 'string') continue;
+      if ((k['alg'] ?? 'Ed25519') !== 'Ed25519' || k['environment'] !== 'production' || isConfigKid(k['kid'])) continue;
+      keys[k['kid']] = k['public_key'];
     }
-    return out;
+    return { keys, revoked };
   }
 
   async #getJson(url: string): Promise<Record<string, unknown>> {

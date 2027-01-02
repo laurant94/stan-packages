@@ -30,7 +30,7 @@ defineCreditOffer(); // enregistre <stan-credit-offer>
 Ou sans outil de construction (fichier IIFE, qui enregistre l'élément et expose `window.StanCreditCommerce`) :
 
 ```html
-<script src="https://cdn.jsdelivr.net/npm/@stan-financial/credit-commerce-widget@0.1.0/dist/stan-credit-offer.iife.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/@stan-financial/credit-commerce-widget@0.1.1/dist/stan-credit-offer.iife.js" defer></script>
 ```
 
 ## Utilisation
@@ -54,23 +54,45 @@ Ou sans outil de construction (fichier IIFE, qui enregistre l'élément et expos
 </script>
 ```
 
-API JS minimale : `mountCreditOffer('#credit', { amount, offersUrl, createUrl, statusUrl, lang, imfName, headers,
-createBody })` renvoie l'élément. Méthodes de l'élément : `refresh()`, `reset()` ; propriétés `config`, `state`.
+`config` et `amount` peuvent être affectés **avant** le chargement du script (balise `defer` / `async`, rendu d'un
+framework) : à l'enregistrement de l'élément, ces propriétés sont réappliquées par leurs accesseurs (modèle
+« upgrade property »), rien n'est perdu.
 
 | Attribut | Rôle |
 |---|---|
 | `amount` | montant TTC du panier (un changement recharge les offres) |
-| `offers-url`, `create-url`, `status-url` | vos points d'accès ; `{id}` est remplacé dans `status-url` |
-| `lang` | `fr`, `en`, `es`, `de`, `it` (défaut : `lang` de la page, sinon `fr`) ; ajouté à la page sécurisée (`langue=`) |
+| `offers-url`, `create-url`, `status-url` | vos points d'accès ; `{id}` est remplacé dans `status-url` (sinon `/{id}` est ajouté) |
+| `lang` | `fr`, `en`, `es`, `de`, `it` ; ajouté à la page sécurisée (`langue=`) — voir « Langue » |
 | `currency` | libellé de devise (défaut `FCFA` : l'API ne renvoie pas de devise) |
-| `product`, `duration` | code produit envoyé aux offres ; durée présélectionnée |
+| `product`, `duration` | code produit envoyé aux offres ; durée présélectionnée (mois) |
 | `imf-name` | nom de l'IMF affiché (« Crédit proposé par … ») |
 | `page-target` | `_self` (défaut) ou `_blank` pour la page sécurisée |
 | `theme` | `light` (défaut) ou `dark` |
+| `nonce` | nonce CSP du `<style>` de repli (voir « Politique de sécurité du contenu ») |
+
+**Propriétés** : `config` (ci-dessous), `amount` (nombre ; lit et écrit l'attribut `amount`, donc recharge les offres),
+`state` (copie en lecture seule de l'état interne). **Méthodes** : `refresh()` (recharge les offres), `reset()` (retour
+aux offres, arrête le suivi).
 
 `config` : `headers` (jeton CSRF… jamais une clé du SIG), `credentials` (`same-origin` par défaut), `createBody`
-(champs ajoutés à la création, ex. identifiant du panier), `messages` (surcharge des textes), `polling`
-(`initialDelayMs`, `maxDelayMs`, `maxDurationMs`), `fetch`.
+(champs ajoutés à la création, ex. identifiant du panier ; le serveur recalcule le montant), `messages` (surcharge des
+textes), `polling` (`initialDelayMs` 5000, `maxDelayMs` 10000, `maxDurationMs` 20 min), `fetch`, `nonce`.
+
+**Langue** : attribut `lang` de l'élément, sinon celui de l'ancêtre le plus proche qui porte `lang`, sinon
+`<html lang>` ; la région est retirée (`fr-BJ` → `fr`, `en-GB` → `en`) ; une langue non prise en charge donne `fr`.
+
+### API JavaScript : `mountCreditOffer(target, options)`
+
+Crée un `<stan-credit-offer>` dans `target` (élément ou sélecteur CSS), enregistre l'élément si besoin et le renvoie
+(écoutez les événements `stan:*` sur l'élément renvoyé).
+
+| Option | Attribut / propriété |
+|---|---|
+| `amount` (obligatoire) | `amount` |
+| `offersUrl`, `createUrl`, `statusUrl` (obligatoires) | `offers-url`, `create-url`, `status-url` |
+| `lang`, `currency`, `product`, `duration` | `lang`, `currency`, `product`, `duration` |
+| `imfName`, `pageTarget` (`_self` \| `_blank`), `theme` (`light` \| `dark`) | `imf-name`, `page-target`, `theme` |
+| `headers`, `credentials`, `createBody`, `messages`, `fetch`, `polling`, `nonce` | propriété `config` |
 
 ### Événements (`bubbles`, `composed`)
 
@@ -79,13 +101,18 @@ createBody })` renvoie l'élément. Méthodes de l'élément : `refresh()`, `res
 | `stan:offers-loaded` | `{count, sandbox}` (`count = 0` : le widget se masque, n'affichez pas le moyen de paiement) |
 | `stan:offer-selected` | `{offer, duration, product}` (offre au format de l'API) |
 | `stan:request-created` | `{id, status, expiresAt}` (jamais les liens, qui portent un jeton) |
-| `stan:status` | `{id, status, outcome, deliveryAuthorized}` à chaque changement de statut |
+| `stan:status` | `{id, status, outcome, deliveryAuthorized}` : émis **juste après la création** (statut initial), puis à chaque changement de statut |
 | `stan:completed` | `{id, status, outcome}` : `success`, `refused`, `expired`, `cancelled`, `membership`, `timeout` |
 | `stan:other-method` | `{id}` : le client veut un autre moyen de paiement (annulez côté serveur si besoin) |
-| `stan:error` | `{stage: 'offers' \| 'create' \| 'status', status}` |
+| `stan:error` | `{stage: 'offers' \| 'create' \| 'status', status}` ; pour `status`, émis seulement à la **première** erreur d'une série d'interrogations (pas à chaque tentative) |
 
 `stan:completed` n'est qu'une **information d'interface** : l'état de la commande se décide côté serveur (webhook ou
 `GET /commerce/demandes/{id}`), et l'expédition seulement quand `livraison.autorisee === true`.
+
+**Réponse d'offres invalide** : une réponse `2xx` de `offers-url` qui n'est pas un objet JSON (page HTML d'un proxy,
+page de connexion, corps vide) est traitée comme une **erreur** depuis 0.1.1 : message « réessayer » et
+`stan:error {stage: 'offers', status: 200}` (en 0.1.0, le widget se masquait sans rien signaler). Un objet JSON sans
+offre (`offres: []`) masque toujours le widget.
 
 ### Ce qui est affiché (information du consommateur, § 16.3 de la doc)
 
@@ -96,10 +123,13 @@ sous réserve d'acceptation ; accord donné à l'IMF, jamais à la boutique ». 
 
 Consentement : bouton « Continuer sur la page sécurisée » (`liens.page` + `langue=`) et/ou **QR code généré
 localement** à partir de `liens.application` (`client://achats/…`, encodeur QR intégré sans dépendance), lien
-« Ouvrir l'application », compte à rebours jusqu'à `expire_le`. Suivi : interrogation de **votre** serveur toutes les
-5 à 10 s (× 1,25 à chaque tour ; erreurs : 10 s, 20 s, 30 s max), arrêt sur un statut final ou au bout de 20 min.
-`en_attente_adhesion` (validation en agence, parfois plusieurs jours) arrête le suivi avec un message d'information.
-Les messages de refus sont neutres (jamais de motif).
+« Ouvrir l'application », compte à rebours jusqu'à `expire_le`.
+
+**Suivi** : interrogation de **votre** serveur après `polling.initialDelayMs` (5 s), puis × 1,25 à chaque tour jusqu'à
+`polling.maxDelayMs` (10 s) ; arrêt sur un statut final ou au bout de `polling.maxDurationMs` (20 min). En cas
+d'erreur, l'attente est **dérivée de `initialDelayMs`** : × 2, × 4, × 8… plafonnée à 30 s (10 s, 20 s, 30 s avec les
+valeurs par défaut). `en_attente_adhesion` (validation en agence, parfois plusieurs jours) arrête le suivi avec un
+message d'information. Les messages de refus sont neutres (jamais de motif).
 
 ### Thème
 
@@ -114,6 +144,22 @@ stan-credit-offer {
 Les couleurs par défaut respectent le contraste AA. Parties stylables : `::part(card)`, `::part(title)`,
 `::part(button)`. Astuce : `GET /institution/charte` (SDK : `getCharter()`) donne les couleurs de l'IMF.
 
+### Politique de sécurité du contenu (CSP)
+
+Le widget fonctionne avec une CSP stricte **sans `'unsafe-inline'`** :
+
+- Navigateurs récents (Chrome/Edge 73+, Firefox 101+, Safari 16.4+) : la feuille de style est une **feuille
+  constructible** partagée (`adoptedStyleSheets`), non soumise à `style-src` ; aucune balise `<style>` n'est créée.
+  Exemple de politique suffisante : `script-src 'self'; style-src 'self'; connect-src 'self'`.
+- Navigateurs plus anciens : repli sur **un** élément `<style>` dans le Shadow DOM. Autorisez-le
+  - soit par un **nonce** : attribut `nonce="…"` sur l'élément (ou option `nonce` de `config` / `mountCreditOffer`,
+    prioritaire), le même que dans `style-src 'nonce-…'` ; le nonce est lu à la première construction du style ;
+  - soit par son **empreinte** : `style-src 'sha256-…'` avec la valeur écrite par la construction dans
+    `dist/csp-style-hash.txt` (elle change à chaque version qui modifie les styles : mettez-la à jour avec le paquet ;
+    `STYLES` est aussi exporté pour la calculer vous-même).
+- Le widget n'utilise ni attribut `style`, ni gestionnaire d'événement en ligne, ni `eval`. Avec le fichier IIFE servi
+  depuis un CDN, ajoutez son origine à `script-src` ; `connect-src` doit autoriser vos trois points d'accès.
+
 ### Accessibilité
 
 Boutons et boutons radio natifs (clavier : Tab, flèches, Entrée/Espace), `fieldset`/`legend`, tableau avec en-têtes,
@@ -122,8 +168,8 @@ zone `aria-live` pour les changements de statut, focus déplacé sur le titre de
 
 ### Taille
 
-Budget : **18 Kio gzip** pour le fichier IIFE complet (élément, 5 langues, encodeur QR) ; actuel : **≈ 16,0 Kio
-gzip** (43,8 Kio minifié). Le build échoue si le budget est dépassé.
+Budget : **18 Kio gzip** pour le fichier IIFE complet (élément, 5 langues, encodeur QR) ; actuel : **≈ 16,3 Kio
+gzip** (44,9 Kio minifié). Le build échoue si le budget est dépassé.
 
 ## Serveur de référence (les trois points d'accès)
 

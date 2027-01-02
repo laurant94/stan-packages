@@ -1,6 +1,6 @@
 {
   "name": "@stan-financial/credit-commerce-widget",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Browser widget (Web Component <stan-credit-offer>) for the Stan online purchase credit: offers, schedule, TEG, consent by secure page or QR code, status polling. Talks only to the merchant backend: no API key in the browser.",
   "keywords": ["stan", "imf", "microfinance", "bnpl", "buy-now-pay-later", "credit", "checkout", "web-component", "custom-element", "widget", "qr-code"],
   "license": "MIT",

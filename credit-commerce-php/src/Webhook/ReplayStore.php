@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace Stan\CreditCommerce\Webhook;
 
 /**
- * Store of processed X-Event-Id values (deduplication). Back it with a table with a unique index, Redis SET NX,
- * or a PSR-16 cache (Psr16ReplayStore).
+ * Store of processed X-Event-Id values (deduplication).
+ *
+ * claim() MUST be atomic: record the id and tell whether it was already there in ONE operation (unique key INSERT,
+ * Redis SET NX, Memcached add, Laravel Cache::add). Provided: PdoReplayStore (atomic), Laravel CacheReplayStore
+ * (atomic on redis / memcached / database / dynamodb cache stores), InMemoryReplayStore (one process only),
+ * Psr16ReplayStore (NOT atomic: PSR-16 has no add).
  */
 interface ReplayStore
 {

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
 import {
   ALL_EVENT_TYPES, DEFAULT_REPLAY_TTL, EventType, InMemoryReplayStore, SHORT_REQUEST_EVENTS, ShopOrderState, WebhookVerificationError,
-  canDeliver, claimOnce, isRefused, shopState, signWebhook, verifyWebhook,
+  ConfigurationError, canDeliver, claimOnce, isRefused, shopState, signWebhook, verifyWebhook, verifyWebhookSignature,
 } from '../dist/esm/index.js';
 import { fixture, fixtureFiles, fixturePath } from './helpers.mjs';
 
@@ -99,4 +99,35 @@ test('replay protection with X-Event-Id', async () => {
 
 test('signature formula of the doc', () => {
   assert.equal(signWebhook('whsec_abc', 1700000000, '{}'), 'sha256=' + createHmac('sha256', 'whsec_abc').update('1700000000.{}').digest('hex'));
+});
+
+test('secret rotation: a list of secrets, any match is accepted', () => {
+  const f = fixture('webhooks/demande-creee.json');
+  const reason = (fn) => { try { fn(); return null; } catch (e) { return e; } };
+  // new secret first, previous (the one used by the IMF) second
+  assert.equal(verifyWebhook(f.body, f.headers, ['whsec_new_secret_after_rotation', f.secret], { now: TS }).id, f.headers['X-Event-Id']);
+  // previous first also works (order only matters for speed)
+  assert.equal(verifyWebhook(f.body, f.headers, [f.secret, 'whsec_other'], { now: TS }).id, f.headers['X-Event-Id']);
+  // low-level function accepts the list too
+  verifyWebhookSignature(f.body, f.headers['X-Timestamp'], f.headers['X-Signature'], ['whsec_x', f.secret], { now: TS });
+  // none matches
+  const e = reason(() => verifyWebhook(f.body, f.headers, ['whsec_a', 'whsec_b'], { now: TS }));
+  assert.ok(e instanceof WebhookVerificationError && e.reason === 'signature_mismatch');
+  // empty entries are ignored; an empty list is a configuration error (never a silent accept)
+  assert.equal(verifyWebhook(f.body, f.headers, ['', f.secret], { now: TS }).id, f.headers['X-Event-Id']);
+  assert.ok(reason(() => verifyWebhook(f.body, f.headers, [], { now: TS })) instanceof ConfigurationError);
+  assert.ok(reason(() => verifyWebhook(f.body, f.headers, [''], { now: TS })) instanceof ConfigurationError);
+});
+
+test('custom atomic ReplayStore (Redis SET NX style) and the 0.1.0 store shape', async () => {
+  // atomic: one call both records and answers
+  const redis = new Map();
+  const atomic = { claim: async (id, ttl) => { if (redis.has(id)) return false; redis.set(id, ttl); return true; } };
+  const f = fixture('webhooks/demande-creee.json');
+  const event = verifyWebhook(f.body, f.headers, f.secret, { now: TS });
+  const results = await Promise.all([claimOnce(event, atomic), claimOnce(event, atomic), claimOnce(event, atomic)]);
+  assert.deepEqual(results.sort(), [false, false, true]);
+  assert.equal(redis.get(event.id), DEFAULT_REPLAY_TTL);
+  // synchronous claim (0.1.0 shape) is still accepted
+  assert.equal(await claimOnce({ id: 'evt-1' }, { claim: () => true }), true);
 });

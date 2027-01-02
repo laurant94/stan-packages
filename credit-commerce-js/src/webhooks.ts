@@ -7,7 +7,7 @@
  * Next.js route handler, rawBody in NestJS. Never a re-serialized JSON.
  */
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { CreditCommerceError } from './errors.js';
+import { ConfigurationError, CreditCommerceError } from './errors.js';
 import {
   json, parseCreditRequest, parseCreditReturn, parseMembership, parseRequestRef,
   type CreditRequest, type CreditReturn, type Membership, type RequestRef,
@@ -86,6 +86,19 @@ export interface WebhookEvent {
   deliveryAttempt: number;
 }
 
+/**
+ * One secret, or several during a rotation (current first, then the previous one): the signature is accepted when
+ * it matches any of them. Each candidate is compared in constant time.
+ */
+export type WebhookSecret = string | readonly string[];
+
+function secretList(secret: WebhookSecret): string[] {
+  if (typeof secret === 'string') return [secret];
+  const list = Array.isArray(secret) ? secret.filter((s): s is string => typeof s === 'string' && s !== '') : [];
+  if (list.length === 0) throw new ConfigurationError('No webhook secret configured.');
+  return list;
+}
+
 export type HeadersLike = Headers | Record<string, string | string[] | undefined> | { get(name: string): string | null | undefined };
 
 function header(headers: HeadersLike, name: string): string {
@@ -111,18 +124,23 @@ export function signWebhook(secret: string, timestamp: number, rawBody: string |
   return 'sha256=' + createHmac('sha256', secret).update(Buffer.concat([Buffer.from(`${timestamp}.`), toBuffer(rawBody)])).digest('hex');
 }
 
-/** Low-level check of the signature only. Throws WebhookVerificationError. */
-export function verifyWebhookSignature(rawBody: string | Uint8Array | ArrayBuffer, timestamp: string, signature: string, secret: string, options: { tolerance?: number; now?: number } = {}): void {
+/**
+ * Low-level check of the signature only. Throws WebhookVerificationError.
+ * @param secret one secret, or a list (rotation: current first, then the previous one)
+ */
+export function verifyWebhookSignature(rawBody: string | Uint8Array | ArrayBuffer, timestamp: string, signature: string, secret: WebhookSecret, options: { tolerance?: number; now?: number } = {}): void {
   if (!/^\d{1,12}$/.test(timestamp)) throw new WebhookVerificationError('invalid_timestamp', 'X-Timestamp is not a Unix timestamp.');
   const now = options.now ?? Math.floor(Date.now() / 1000);
   if (Math.abs(now - Number(timestamp)) > (options.tolerance ?? DEFAULT_TOLERANCE)) {
     throw new WebhookVerificationError('timestamp_out_of_tolerance', 'X-Timestamp is outside the tolerance: check the clock (NTP).');
   }
-  const expected = Buffer.from(signWebhook(secret, Number(timestamp), rawBody));
   const given = Buffer.from(signature.trim());
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
-    throw new WebhookVerificationError('signature_mismatch', 'Invalid webhook signature.');
+  let matched = false;
+  for (const candidate of secretList(secret)) {
+    const expected = Buffer.from(signWebhook(candidate, Number(timestamp), rawBody));
+    if (given.length === expected.length && timingSafeEqual(given, expected)) matched = true;
   }
+  if (!matched) throw new WebhookVerificationError('signature_mismatch', 'Invalid webhook signature.');
 }
 
 /** Parses a decoded event body (after verification). */
@@ -157,8 +175,9 @@ export function parseWebhookEvent(payload: Record<string, unknown>, deliveryAtte
  *
  * @param rawBody raw body (string, Buffer, Uint8Array)
  * @param headers Headers, Express `req.headers`, or any object with get()
+ * @param secret the whsec_… secret, or a list during a rotation (current first, then the previous one)
  */
-export function verifyWebhook(rawBody: string | Uint8Array | ArrayBuffer, headers: HeadersLike, secret: string, options: { tolerance?: number; now?: number } = {}): WebhookEvent {
+export function verifyWebhook(rawBody: string | Uint8Array | ArrayBuffer, headers: HeadersLike, secret: WebhookSecret, options: { tolerance?: number; now?: number } = {}): WebhookEvent {
   const signature = header(headers, 'X-Signature');
   const timestamp = header(headers, 'X-Timestamp');
   if (!signature || !timestamp) throw new WebhookVerificationError('missing_header', 'Missing X-Signature or X-Timestamp header.');
@@ -176,14 +195,23 @@ export function verifyWebhook(rawBody: string | Uint8Array | ArrayBuffer, header
 }
 
 /**
- * Store of processed X-Event-Id values. Back it with a unique index in your database or Redis SET NX.
- * claim() returns true the first time, false for a duplicate delivery or a replay (answer 2xx without reprocessing).
+ * Store of processed X-Event-Id values (deduplication of deliveries and replays).
+ *
+ * claim() MUST be atomic: record the id and tell whether it was already there in ONE operation, so that two
+ * concurrent deliveries of the same event cannot both get true. Good implementations: Redis
+ * `SET key 1 NX EX ttl` (true when the reply is "OK"), an INSERT into a table with a unique index (true when one
+ * row was inserted), Memcached `add`. A "get then set" implementation (two round trips) is NOT atomic: it still
+ * works with the 0.1.0 contract (same signature) but lets concurrent duplicates through, so keep your processing
+ * idempotent by status anyway.
+ *
+ * Returns true the first time, false for a duplicate delivery or a replay (answer 2xx without reprocessing).
  */
 export interface ReplayStore {
+  /** Atomically records eventId for ttlSeconds; true the first time, false when it was already recorded. */
   claim(eventId: string, ttlSeconds: number): boolean | Promise<boolean>;
 }
 
-/** Process-local store (tests, single-instance servers). */
+/** Process-local store (tests, single-instance servers). Atomic within one process (synchronous Map). */
 export class InMemoryReplayStore implements ReplayStore {
   readonly #seen = new Map<string, number>();
   readonly #clock: () => number;
@@ -199,7 +227,9 @@ export class InMemoryReplayStore implements ReplayStore {
   }
 }
 
-/** Replay protection: true the first time an event id is seen. */
+/**
+ * Replay protection: true the first time an event id is seen (delegates to the atomic store.claim()).
+ */
 export async function claimOnce(event: Pick<WebhookEvent, 'id'>, store: ReplayStore, ttlSeconds = DEFAULT_REPLAY_TTL): Promise<boolean> {
   return store.claim(event.id, ttlSeconds);
 }

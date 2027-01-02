@@ -217,7 +217,9 @@ final class CreditCommerceClient
     }
 
     /**
-     * GET /commerce/tableau-de-bord — aggregates of the period (default: last 30 days, at most 366 days).
+     * GET /commerce/tableau-de-bord — aggregates of the period. Default: last 30 days. The period covers 367 days at
+     * most: beyond a 366-day gap between $from and $to, the server pulls $from back to $to - 365 days (read the period
+     * actually used in $dashboard->from / $dashboard->to).
      *
      * @param string|null $from YYYY-MM-DD
      * @param string|null $to   YYYY-MM-DD

@@ -26,7 +26,7 @@ export class BackendError extends Error {
   }
 }
 
-async function call<T>(o: BackendOptions, method: 'GET' | 'POST', url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+async function call<T>(o: BackendOptions, method: 'GET' | 'POST', url: string, body?: unknown, signal?: AbortSignal, requireObject = false): Promise<T> {
   const f = o.fetch ?? globalThis.fetch.bind(globalThis);
   const headers: Record<string, string> = { Accept: 'application/json', ...(o.headers ?? {}) };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -41,11 +41,18 @@ async function call<T>(o: BackendOptions, method: 'GET' | 'POST', url: string, b
   if (!response.ok) throw new BackendError(`HTTP ${response.status}`, response.status, data);
   // Accept both the raw object and the SIG envelope {"success", "data"} forwarded as is.
   if (data && typeof data === 'object' && 'success' in data && 'data' in data) data = (data as { data: unknown }).data;
+  if (requireObject && (!data || typeof data !== 'object' || Array.isArray(data))) {
+    throw new BackendError(`Invalid response (HTTP ${response.status}, not a JSON object)`, response.status, data);
+  }
   return data as T;
 }
 
+/**
+ * A 2xx answer that is not a JSON object (HTML error page of a proxy, login page, empty body) is an error, not
+ * "no offer": the widget shows its retry message and emits stan:error instead of hiding itself silently.
+ */
 export const fetchOffers = (o: BackendOptions, body: { amount: number; product?: string; duration?: number }, signal?: AbortSignal) =>
-  call<WireOffers>(o, 'POST', o.offersUrl, body, signal);
+  call<WireOffers>(o, 'POST', o.offersUrl, body, signal, true);
 
 export async function createRequest(o: BackendOptions, body: Record<string, unknown>): Promise<WireRequest> {
   const r = await call<WireRequest>(o, 'POST', o.createUrl, body);

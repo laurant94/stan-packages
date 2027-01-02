@@ -30,6 +30,7 @@
         "psr/simple-cache": "^1.0 || ^2.0 || ^3.0"
     },
     "suggest": {
+        "ext-pdo": "PdoReplayStore: atomic webhook replay store on MySQL / MariaDB, PostgreSQL or SQLite.",
         "ext-sodium": "Native Ed25519 for the directory signature (sodium_compat is the pure-PHP fallback).",
         "guzzlehttp/guzzle": "PSR-18 HTTP client used automatically, with the configured timeout.",
         "psr/simple-cache": "PSR-16 cache for the directory and the webhook replay store (Psr16CacheStore, Psr16ReplayStore)."

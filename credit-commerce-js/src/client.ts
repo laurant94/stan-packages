@@ -42,6 +42,12 @@ export interface ClientOptions {
   allowInsecureHttp?: boolean;
   /** Appended to the User-Agent, e.g. "my-shop-plugin/1.2". */
   userAgentSuffix?: string;
+  /**
+   * DANGEROUS: disables the browser check of the constructor. The check is already skipped in a Node runtime (even
+   * with a jsdom / happy-dom shim: `process.versions.node` is defined), so only set this in an exotic test runner
+   * that emulates a browser without Node. Never ship a browser bundle containing an API key.
+   */
+  allowBrowser?: boolean;
   /** Logger hook (no personal data is ever passed). */
   logger?: (entry: LogEntry) => void;
   /** Custom fetch (tests, proxies). Default: global fetch. */
@@ -99,8 +105,7 @@ export class CreditCommerceClient {
   readonly #sleep: (ms: number) => Promise<void>;
 
   constructor(options: ClientOptions) {
-    const g = globalThis as { window?: unknown; document?: unknown };
-    if (typeof g.window !== 'undefined' && typeof g.document !== 'undefined' && options?.apiKey) {
+    if (!options?.allowBrowser && looksLikeBrowser() && options?.apiKey) {
       throw new ConfigurationError(
         'CreditCommerceClient must run on your server only: the API key must never reach a browser. Use @stan-financial/credit-commerce-widget in the browser, calling your own backend.',
       );
@@ -221,7 +226,11 @@ export class CreditCommerceClient {
     };
   }
 
-  /** GET /commerce/tableau-de-bord — aggregates of the period (default: last 30 days, at most 366 days). */
+  /**
+   * GET /commerce/tableau-de-bord — aggregates of the period. Default: last 30 days. The period covers 367 days at
+   * most: beyond a 366-day gap between `from` and `to`, the server pulls `from` back to `to` − 365 days (read
+   * the period actually used in `dashboard.from` / `dashboard.to`).
+   */
   async getDashboard(period: PeriodFilter = {}): Promise<Dashboard> {
     const res = await this.#send('GET', '/commerce/tableau-de-bord', { du: period.from, au: period.to });
     return parseDashboard(asObject(res.data));
@@ -318,6 +327,16 @@ export class CreditCommerceClient {
     if (motif !== undefined) entry.motif = motif;
     try { this.#options.logger(entry); } catch { /* a logger must never break a payment */ }
   }
+}
+
+/**
+ * A real browser: window and document exist and this is not a Node runtime. Test environments (jsdom, happy-dom)
+ * run on Node, where process.versions.node is defined, so they are not treated as browsers.
+ */
+function looksLikeBrowser(): boolean {
+  const g = globalThis as { window?: unknown; document?: unknown; process?: { versions?: { node?: unknown } } };
+  if (typeof g.window === 'undefined' || typeof g.document === 'undefined') return false;
+  return typeof g.process?.versions?.node !== 'string';
 }
 
 function asObject(data: unknown): Record<string, unknown> {

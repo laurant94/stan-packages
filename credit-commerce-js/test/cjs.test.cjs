@@ -8,6 +8,6 @@ test('CJS build exposes the same API', () => {
   assert.equal(typeof sdk.verifyWebhook, 'function');
   assert.equal(typeof sdk.verifyDirectory, 'function');
   assert.equal(sdk.RequestStatus.Disbursed, 'debloquee');
-  assert.equal(sdk.VERSION, '0.1.0');
+  assert.equal(sdk.VERSION, '0.1.1');
   assert.ok(new sdk.ValidationError('x', { httpStatus: 422, code: 'ERREUR_VALIDATION' }) instanceof sdk.CreditCommerceError);
 });

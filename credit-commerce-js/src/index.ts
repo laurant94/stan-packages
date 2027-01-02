@@ -23,7 +23,7 @@ export {
   ALL_EVENT_TYPES, DEFAULT_REPLAY_TTL, DEFAULT_TOLERANCE, EventType, InMemoryReplayStore, SHORT_REQUEST_EVENTS, WebhookVerificationError,
   claimOnce, parseWebhookEvent, signWebhook, verifyWebhook, verifyWebhookSignature,
 } from './webhooks.js';
-export type { HeadersLike, Instalment, ReplayStore, WebhookEvent, WebhookVerificationReason } from './webhooks.js';
+export type { HeadersLike, Instalment, ReplayStore, WebhookEvent, WebhookSecret, WebhookVerificationReason } from './webhooks.js';
 export {
   DEFAULT_DIRECTORY_TTL, DIRECTORY_KEYS_URL, DIRECTORY_LABEL, DIRECTORY_URL, DirectoryClient, DirectoryError, InMemoryDirectoryCache,
   PRODUCTION_KEYS, creditCommerceImfs, directoryKid, isActive, isConfigKid, offersCreditCommerce, parseDirectoryEntry, verifyDirectory,

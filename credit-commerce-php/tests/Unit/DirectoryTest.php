@@ -208,7 +208,49 @@ final class DirectoryTest extends TestCase
         $http->queueJson(200, $keys);
         $client = new DirectoryClient(trustedKeys: [], allowRemoteKeys: true, httpClient: $http, requestFactory: new Psr17Factory(), clock: fn () => $this->now());
 
+        $this->expectReason(DirectoryException::KID_REVOKED, fn () => $client->fetch());
+    }
+
+    public function testRevokedAtMarksTheMatchingKidRevoked(): void
+    {
+        $keys = $this->vector['keys_response'];
+        $keys['data'][0]['revoked_at'] = '2027-01-01T00:00:00Z'; // status still "active": revoked_at is enough
+        $http = new MockHttpClient();
+        $http->queueJson(200, $this->vector['response']);
+        $http->queueJson(200, $keys);
+        $client = new DirectoryClient(trustedKeys: [], allowRemoteKeys: true, httpClient: $http, requestFactory: new Psr17Factory(), clock: fn () => $this->now());
+
+        try {
+            $client->fetch();
+            self::fail('A revoked kid must be refused.');
+        } catch (DirectoryException $e) {
+            self::assertSame(DirectoryException::KID_REVOKED, $e->reason);
+            self::assertSame('KID_REVOQUE', $e->reason);
+            self::assertSame('directory', $e->kind());
+        }
+    }
+
+    public function testAnotherRevokedKidLeavesTheEnvelopeKidUnknown(): void
+    {
+        $keys = $this->vector['keys_response'];
+        $keys['data'][0]['kid'] = 'old-2025';
+        $keys['data'][0]['revoked_at'] = '2026-01-01T00:00:00Z';
+        $http = new MockHttpClient();
+        $http->queueJson(200, $this->vector['response']);
+        $http->queueJson(200, $keys);
+        $client = new DirectoryClient(trustedKeys: [], allowRemoteKeys: true, httpClient: $http, requestFactory: new Psr17Factory(), clock: fn () => $this->now());
+
         $this->expectReason(DirectoryException::KID_UNKNOWN, fn () => $client->fetch());
+    }
+
+    public function testPinnedKeyDoesNotDownloadTheKeys(): void
+    {
+        $http = new MockHttpClient();
+        $http->queueJson(200, $this->vector['response']);
+        $client = new DirectoryClient(trustedKeys: [$this->vector['kid'] => $this->vector['public_key']], allowRemoteKeys: true, httpClient: $http, requestFactory: new Psr17Factory(), clock: fn () => $this->now());
+
+        self::assertSame($this->vector['kid'], $client->fetch()->kid);
+        self::assertCount(1, $http->requests);
     }
 
     public function testHttpErrorsAreReported(): void
